@@ -6,12 +6,15 @@ import com.wairesdindustries.commandguard.core.model.TabCommandList;
 import com.wairesdindustries.commandguard.core.model.internal.UseCommandResult;
 import org.simpleyaml.configuration.file.YamlFile;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class CommandsManager {
 
     private ConfigStructure configStructure;
+
+    private Map<String, TabCommandList> tabCommandsMap;
+    private Map<String, List<String>> customCommandActionsMap;
+    private List<String> lowercaseCommandsCache;
 
     public CommandsManager(YamlFile config) {
         load(config);
@@ -22,24 +25,36 @@ public class CommandsManager {
         List<String> blockedCommandDefaultActions = config.getStringList("blocked_command_default_actions");
 
         List<TabCommandList> tabCommands = new ArrayList<>();
+        tabCommandsMap = new HashMap<>(); // Инициализируем кэш таб-комплитов
+
         for (String key : config.getConfigurationSection("tab").getKeys(false)) {
             String path = "tab." + key;
             List<String> tab = config.getStringList(path + ".commands");
             int priority = config.getInt(path + ".priority");
             String extendTabName = config.getString(path + ".extends");
             List<String> servers = config.getStringList(path + ".servers"); // empty list if not set
-            tabCommands.add(new TabCommandList(key, priority, tab, extendTabName, servers));
+
+            TabCommandList tcl = new TabCommandList(key, priority, tab, extendTabName, servers);
+            tabCommands.add(tcl);
+            tabCommandsMap.put(key, tcl);
         }
 
         boolean useCommandsAsWhitelist = config.getBoolean("use_commands_as_whitelist");
 
         List<CustomCommandGroup> customCommandGroupList = new ArrayList<>();
+        customCommandActionsMap = new HashMap<>();
+
         if (config.contains("custom_commands_actions")) {
             for (String key : config.getConfigurationSection("custom_commands_actions").getKeys(false)) {
                 String path = "custom_commands_actions." + key;
                 List<String> commandsList = config.getStringList(path + ".commands");
                 List<String> actionsList = config.getStringList(path + ".actions");
+
                 customCommandGroupList.add(new CustomCommandGroup(commandsList, actionsList));
+
+                for (String cmd : commandsList) {
+                    customCommandActionsMap.put(cmd, actionsList);
+                }
             }
         }
 
@@ -47,6 +62,11 @@ public class CommandsManager {
 
         configStructure = new ConfigStructure(commands, blockedCommandDefaultActions, tabCommands,
                 useCommandsAsWhitelist, customCommandGroupList, blockColonCommands);
+
+        lowercaseCommandsCache = new ArrayList<>(commands.size());
+        for (String cmd : commands) {
+            lowercaseCommandsCache.add(cmd.toLowerCase());
+        }
     }
 
     public List<String> getBlockCommandDefaultActions() {
@@ -72,6 +92,8 @@ public class CommandsManager {
      * @param serverName  current server name, or null to skip server filtering
      */
     public List<String> getTabCommands(List<String> permissions, String serverName) {
+        Set<String> permSet = new HashSet<>(permissions);
+
         List<TabCommandList> tabCommandLists = configStructure.getTabCommandList();
         List<TabCommandList> matched = new ArrayList<>();
         TabCommandList defaultTab = null;
@@ -82,7 +104,7 @@ public class CommandsManager {
                 defaultTab = t;
                 continue;
             }
-            if (!permissions.contains(t.getPermission())) continue;
+            if (!permSet.contains(t.getPermission())) continue;
             if (serverName != null && !t.appliesToServer(serverName)) continue;
 
             if (t.getPriority() > highestPriority) {
@@ -96,14 +118,14 @@ public class CommandsManager {
         }
 
         if (!matched.isEmpty()) {
-            List<String> result = new ArrayList<>();
+            Set<String> resultSet = new LinkedHashSet<>();
             for (TabCommandList t : matched) {
-                addUnique(result, t.getCommands());
+                resultSet.addAll(t.getCommands());
                 if (t.getExtendTabName() != null) {
-                    addUnique(result, getExtendsTabCommands(t.getExtendTabName(), new ArrayList<>(), 0));
+                    internalGetExtendsTabCommands(t.getExtendTabName(), resultSet, 0);
                 }
             }
-            return result;
+            return new ArrayList<>(resultSet);
         }
 
         return defaultTab != null ? defaultTab.getCommands() : new ArrayList<>();
@@ -114,13 +136,14 @@ public class CommandsManager {
      * Useful for /ecb check.
      */
     public List<String> getActiveGroupNames(List<String> permissions, String serverName) {
+        Set<String> permSet = new HashSet<>(permissions);
         List<TabCommandList> tabCommandLists = configStructure.getTabCommandList();
         List<String> names = new ArrayList<>();
         int highestPriority = -1;
 
         for (TabCommandList t : tabCommandLists) {
             if (t.getName().equals("default")) continue;
-            if (!permissions.contains(t.getPermission())) continue;
+            if (!permSet.contains(t.getPermission())) continue;
             if (serverName != null && !t.appliesToServer(serverName)) continue;
 
             if (t.getPriority() > highestPriority) {
@@ -137,16 +160,23 @@ public class CommandsManager {
     }
 
     public List<String> getExtendsTabCommands(String name, List<String> result, int depth) {
-        if (depth >= 30) return result; // prevent infinite recursion
-
-        TabCommandList tab = getTabCommandListByName(name, configStructure.getTabCommandList());
-        if (tab == null) return result;
-
-        addUnique(result, tab.getCommands());
-        if (tab.getExtendTabName() != null) {
-            return getExtendsTabCommands(tab.getExtendTabName(), result, depth + 1);
-        }
+        Set<String> resultSet = new LinkedHashSet<>(result);
+        internalGetExtendsTabCommands(name, resultSet, depth);
+        result.clear();
+        result.addAll(resultSet);
         return result;
+    }
+
+    private void internalGetExtendsTabCommands(String name, Set<String> resultSet, int depth) {
+        if (depth >= 30) return; // prevent infinite recursion
+
+        TabCommandList tab = tabCommandsMap.get(name); // Быстрый поиск за O(1)
+        if (tab == null) return;
+
+        resultSet.addAll(tab.getCommands());
+        if (tab.getExtendTabName() != null) {
+            internalGetExtendsTabCommands(tab.getExtendTabName(), resultSet, depth + 1);
+        }
     }
 
     public TabCommandList getTabCommandListByName(String name, List<TabCommandList> list) {
@@ -157,47 +187,42 @@ public class CommandsManager {
     }
 
     public UseCommandResult useCommand(String command) {
-        String[] commandWithArgs = command.toLowerCase().split(" ");
+        String lowerCommand = command.toLowerCase().trim().replaceAll(" +", " ");
 
-        if (commandWithArgs[0].contains(":") && configStructure.isBlockColonCommands()) {
-            return new UseCommandResult(false, commandWithArgs[0]);
+        if (configStructure.isBlockColonCommands()) {
+            int spaceIndex = lowerCommand.indexOf(' ');
+            String baseCmd = spaceIndex == -1 ? lowerCommand : lowerCommand.substring(0, spaceIndex);
+            if (baseCmd.indexOf(':') != -1) {
+                return new UseCommandResult(false, baseCmd);
+            }
         }
 
-        for (String blockedCommand : configStructure.getCommands()) {
-            String[] blockedWithArgs = blockedCommand.toLowerCase().split(" ");
-            int equal = 0;
-            for (int i = 0; i < blockedWithArgs.length; i++) {
-                if (i > commandWithArgs.length - 1) break;
-                if (commandWithArgs[i].equals(blockedWithArgs[i])) equal++;
-            }
-            if (equal < blockedWithArgs.length) continue;
+        List<String> originalCommands = configStructure.getCommands();
+        for (int i = 0; i < lowercaseCommandsCache.size(); i++) {
+            String blockedLower = lowercaseCommandsCache.get(i);
 
-            if (configStructure.isUseCommandsAsWhitelist()) {
-                return new UseCommandResult(true, blockedCommand);
+            if (lowerCommand.equals(blockedLower) || lowerCommand.startsWith(blockedLower + " ")) {
+                String originalCommand = originalCommands.get(i);
+                if (configStructure.isUseCommandsAsWhitelist()) {
+                    return new UseCommandResult(true, originalCommand);
+                }
+                return new UseCommandResult(false, originalCommand);
             }
-            return new UseCommandResult(false, blockedCommand);
         }
 
         if (configStructure.isUseCommandsAsWhitelist()) {
-            return new UseCommandResult(false, commandWithArgs[0]);
+            int spaceIndex = lowerCommand.indexOf(' ');
+            String baseCmd = spaceIndex == -1 ? lowerCommand : lowerCommand.substring(0, spaceIndex);
+            return new UseCommandResult(false, baseCmd);
         }
         return new UseCommandResult(true, null);
     }
 
     public List<String> getActionsForCustomCommand(String command) {
-        for (CustomCommandGroup group : configStructure.getCustomCommands()) {
-            if (group.getCommands().contains(command)) return group.getActions();
-        }
-        return null;
+        return customCommandActionsMap.get(command);
     }
 
     public ConfigStructure getConfigStructure() {
         return configStructure;
-    }
-
-    private void addUnique(List<String> target, List<String> source) {
-        for (String s : source) {
-            if (!target.contains(s)) target.add(s);
-        }
     }
 }

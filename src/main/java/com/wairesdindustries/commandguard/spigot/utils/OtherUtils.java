@@ -11,29 +11,24 @@ import java.util.Set;
 public class OtherUtils {
 
     public static boolean serverIsNew() {
-        ServerVersion serverVersion = CommandGuard.serverVersion;
-        if(serverVersion.serverVersionGreaterEqualThan(serverVersion,ServerVersion.v1_16_R1)){
-            return true;
-        }
-        return false;
+        return CommandGuard.serverVersion
+                .serverVersionGreaterEqualThan(CommandGuard.serverVersion, ServerVersion.v1_16_R1);
     }
 
     public static boolean serverIsLegacy() {
-        ServerVersion serverVersion = CommandGuard.serverVersion;
-        if(serverVersion.serverVersionGreaterEqualThan(serverVersion,ServerVersion.v1_13_R1)) {
-            return false;
-        }
-        return true;
+        return !CommandGuard.serverVersion
+                .serverVersionGreaterEqualThan(CommandGuard.serverVersion, ServerVersion.v1_13_R1);
     }
 
-    public static List<String> getPlayerPermissionsList(Player player){
-        List<String> permissions = new ArrayList<String>();
+    public static List<String> getPlayerPermissionsList(Player player) {
         Set<PermissionAttachmentInfo> pai = player.getEffectivePermissions();
-        for(PermissionAttachmentInfo p : pai){
-            if(p.getValue()){
+        List<String> permissions = new ArrayList<>(pai.size());
+        for (PermissionAttachmentInfo p : pai) {
+            if (p.getValue()) {
                 permissions.add(p.getPermission());
             }
         }
+
         return permissions;
     }
 }

@@ -16,7 +16,7 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.server.TabCompleteEvent;
 
-import java.util.List;
+import java.util.*;
 
 public class PlayerListener implements Listener {
 
@@ -35,14 +35,18 @@ public class PlayerListener implements Listener {
 
         CommandsManager commandsManager = plugin.getCommandsManager();
         UseCommandResult result = commandsManager.useCommand(event.getMessage());
+
         if (!result.isCanUseCommand()) {
             CommandBlockedEvent commandBlockedEvent = new CommandBlockedEvent(
-                    player, result.getFoundCommand(), event.getMessage());
+                    player, result.getFoundCommand(), event.getMessage()
+            );
+
             plugin.getServer().getPluginManager().callEvent(commandBlockedEvent);
 
             if (!commandBlockedEvent.isCancelled()) {
                 List<String> actions = commandsManager.getActionsForCustomCommand(result.getFoundCommand());
                 if (actions == null) actions = commandsManager.getBlockCommandDefaultActions();
+
                 ActionsUtils.executeActions(actions, player);
                 event.setCancelled(true);
             }
@@ -56,63 +60,87 @@ public class PlayerListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onTabComplete(TabCompleteEvent event) {
-        if (!(event.getSender() instanceof Player)) return;
-        Player player = (Player) event.getSender();
+        if (!(event.getSender() instanceof Player player)) return;
 
         if (player.isOp() || player.hasPermission("commandguard.bypass.tab")) return;
 
         String buffer = event.getBuffer();
         if (!buffer.startsWith("/")) return;
 
-        // Build the allowed command list for this player
         boolean isNetwork = plugin.getConfigManager().getConfig().getBoolean("is_network");
-        List<String> allowedCommands;
+        CommandsManager commandsManager = plugin.getCommandsManager();
 
-        BungeeMessagingManager bungeeManager = plugin.getBungeeMessagingManager();
-        if (isNetwork && bungeeManager != null) {
-            List<String> proxyCommands = bungeeManager.getProxyTabCommands(player.getUniqueId());
-            List<String> localCommands = plugin.getCommandsManager()
-                    .getTabCommands(OtherUtils.getPlayerPermissionsList(player));
-            allowedCommands = new java.util.ArrayList<>(localCommands);
-            if (proxyCommands != null) {
-                for (String c : proxyCommands) {
-                    if (!allowedCommands.contains(c)) allowedCommands.add(c);
-                }
+        // ===== BUILD ALLOWED COMMANDS SET (FAST LOOKUP) =====
+        Set<String> allowedSet = new HashSet<>();
+
+        List<String> localCommands = commandsManager
+                .getTabCommands(OtherUtils.getPlayerPermissionsList(player));
+
+        if (localCommands != null) {
+            for (String cmd : localCommands) {
+                allowedSet.add(normalize(cmd));
             }
-        } else {
-            allowedCommands = plugin.getCommandsManager()
-                    .getTabCommands(OtherUtils.getPlayerPermissionsList(player));
         }
 
-        if (allowedCommands == null) return;
+        if (isNetwork) {
+            BungeeMessagingManager bungeeManager = plugin.getBungeeMessagingManager();
 
-        // Extract the root command from the buffer (e.g. "/gam" -> "gam")
-        String typed = buffer.substring(1).split(" ")[0].toLowerCase();
+            if (bungeeManager != null) {
+                List<String> proxyCommands = bungeeManager
+                        .getProxyTabCommands(player.getUniqueId());
+
+                if (proxyCommands != null) {
+                    for (String cmd : proxyCommands) {
+                        allowedSet.add(normalize(cmd));
+                    }
+                }
+            }
+        }
+
+        if (allowedSet.isEmpty()) return;
+
+        // Extract the root command from the buffer (e.g. "/gam test" -> "gam")
+        String typed = extractRoot(buffer);
 
         // Remove completions that suggest commands the player shouldn't see
         event.getCompletions().removeIf(completion -> {
-            String completionCmd = completion.startsWith("/")
-                    ? completion.substring(1).split(" ")[0].toLowerCase()
-                    : completion.split(" ")[0].toLowerCase();
+
+            String cmd = extractRoot(completion.startsWith("/") ? completion.substring(1) : completion);
+
             // Only filter if this looks like a command suggestion
             if (!buffer.contains(" ")) {
-                // Completing the command name itself — check if it's allowed
-                return allowedCommands.stream().noneMatch(a ->
-                        a.replaceFirst("/", "").split(" ")[0].equalsIgnoreCase(completionCmd));
+                return !allowedSet.contains(cmd);
             }
+
             return false;
         });
+    }
+
+    private String extractRoot(String input) {
+        int space = input.indexOf(' ');
+        if (space == -1) {
+            return input.toLowerCase(Locale.ROOT);
+        }
+        return input.substring(0, space).toLowerCase(Locale.ROOT);
+    }
+
+    private String normalize(String cmd) {
+        return extractRoot(cmd.startsWith("/") ? cmd.substring(1) : cmd);
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         String latestVersion = plugin.getUpdateCheckerManager().getLatestVersion();
+
         if (player.isOp()
                 && plugin.getConfigManager().getConfig().getBoolean("update_notify")
                 && !plugin.version.equals(latestVersion)) {
+
             player.sendMessage(MessagesUtils.getColoredMessage(
-                    plugin.prefix + " " + plugin.getLangManager().get("update.available", "version", latestVersion)));
+                    CommandGuard.getPrefix() + " " + plugin.getLangManager()
+                            .get("update.available", "version", latestVersion)));
+
             player.sendMessage(MessagesUtils.getColoredMessage(
                     plugin.getLangManager().get("update.download")));
         }

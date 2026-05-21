@@ -7,7 +7,7 @@ import com.wairesdindustries.commandguard.core.managers.UpdateCheckerManager;
 import com.wairesdindustries.commandguard.core.model.GlobalVariables;
 import com.wairesdindustries.commandguard.core.model.internal.UpdateCheckerResult;
 import com.wairesdindustries.commandguard.spigot.listeners.PlayerListener;
-import com.wairesdindustries.commandguard.spigot.listeners.PlayerListenerNew;
+import com.wairesdindustries.commandguard.spigot.listeners.TabCompleteListener;
 import com.wairesdindustries.commandguard.spigot.managers.BungeeMessagingManager;
 import com.wairesdindustries.commandguard.spigot.managers.ProtocolLibManager;
 import com.wairesdindustries.commandguard.spigot.managers.ViaVersionManager;
@@ -132,7 +132,7 @@ public class CommandGuard extends JavaPlugin {
         PluginManager pm = getServer().getPluginManager();
         pm.registerEvents(new PlayerListener(this), this);
         if(!OtherUtils.serverIsLegacy()){
-            pm.registerEvents(new PlayerListenerNew(this), this);
+            pm.registerEvents(new TabCompleteListener(this), this);
         }
     }
 

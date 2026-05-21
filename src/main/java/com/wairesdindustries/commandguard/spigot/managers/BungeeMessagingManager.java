@@ -10,13 +10,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class BungeeMessagingManager implements PluginMessageListener {
 
     private final CommandGuard plugin;
 
     /** Allowed tab-complete commands pushed from the proxy, keyed by player UUID. */
-    private final Map<UUID, List<String>> proxyTabCache = new HashMap<>();
+    private final Map<UUID, List<String>> proxyTabCache = new ConcurrentHashMap<>();
 
     public BungeeMessagingManager(CommandGuard plugin) {
         this.plugin = plugin;
@@ -52,12 +53,11 @@ public class BungeeMessagingManager implements PluginMessageListener {
             }
 
             proxyTabCache.put(uuid, commandsCsv.isEmpty()
-                    ? Collections.emptyList()
-                    : Arrays.asList(commandsCsv.split(",")));
+                    ? new ArrayList<>()
+                    : new ArrayList<>(Arrays.asList(commandsCsv.split(","))));
 
-            // Refresh the client's command tree immediately after receiving the sync.
             Player online = Bukkit.getPlayer(uuid);
-            if (online != null && online.isOnline()) {
+            if (online != null) {
                 Bukkit.getScheduler().runTask(plugin, online::updateCommands);
             }
         }
