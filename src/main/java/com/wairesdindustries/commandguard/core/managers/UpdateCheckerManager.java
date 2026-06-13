@@ -17,7 +17,6 @@ public class UpdateCheckerManager {
 
     public UpdateCheckerResult check(){
         try {
-            // Modrinth API: замени YOUR_PROJECT_ID на ID твоего проекта
             HttpURLConnection con = (HttpURLConnection) new URL(
                     "https://api.modrinth.com/v2/project/commandguard/version").openConnection();
             int timed_out = 1250;
@@ -33,16 +32,21 @@ public class UpdateCheckerManager {
             }
             reader.close();
             
-            // Парсим JSON вручную (простой способ без библиотек)
             String json = response.toString();
-            // Ищем первую версию в массиве (самая новая)
-            int versionStart = json.indexOf("\"version_number\":\"") + 18;
-            int versionEnd = json.indexOf("\"", versionStart);
-            
-            if (versionStart > 17 && versionEnd > versionStart) {
-                latestVersion = json.substring(versionStart, versionEnd);
-                if (!version.equals(latestVersion)) {
-                    return UpdateCheckerResult.noErrors(latestVersion);
+            String marker = "\"version_number\": \"";
+            int versionStart = json.indexOf(marker);
+            if (versionStart == -1) {
+                marker = "\"version_number\":\"";
+                versionStart = json.indexOf(marker);
+            }
+            if (versionStart != -1) {
+                versionStart += marker.length();
+                int versionEnd = json.indexOf("\"", versionStart);
+                if (versionEnd > versionStart) {
+                    latestVersion = json.substring(versionStart, versionEnd).trim();
+                    if (!version.trim().equals(latestVersion)) {
+                        return UpdateCheckerResult.noErrors(latestVersion);
+                    }
                 }
             }
             return UpdateCheckerResult.noErrors(null);

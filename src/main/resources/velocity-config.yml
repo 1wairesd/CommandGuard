@@ -12,6 +12,10 @@ blocked_command_default_actions:
   - "title: 20;40;20;&cWhat are you doing?;&7Don't use that command!"
 use_commands_as_whitelist: false
 
+# Whether the plugin should send notifications on join to OP
+# players if an update is found
+update_notify: true
+
 # Set to true if ECB is also installed on the backend (Spigot/Paper) servers.
 # When enabled, the proxy will push the allowed tab-complete list to each backend
 # server via plugin messaging so that backend-side filtering stays in sync.

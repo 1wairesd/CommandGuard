@@ -100,6 +100,11 @@ public class ConfigManager {
                 yamlFile.set("is_network", false);
                 yamlFile.save();
                 yamlFile.load();
+            }
+            if(isProxy && !configText.contains("update_notify:")){
+                yamlFile.set("update_notify", true);
+                yamlFile.save();
+                yamlFile.load();
             }            if(!configText.contains("custom_commands_actions:")){
                 List<String> list = new ArrayList<String>();
                 list.add("/bungee");

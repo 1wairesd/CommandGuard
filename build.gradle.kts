@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.wairesdindustries.commandguard"
-version = "2025.04.3"
+version = "2025.04.4"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))

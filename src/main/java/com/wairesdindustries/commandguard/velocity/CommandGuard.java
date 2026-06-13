@@ -64,7 +64,9 @@ public class CommandGuard {
         server.getChannelRegistrar().register(PluginMessagingUtils.IDENTIFIER);
 
         updateCheckerManager = new UpdateCheckerManager(container.getDescription().getVersion().orElse("Unknown"));
-        updateMessage(updateCheckerManager.check());
+        if (this.configManager.getConfig().getBoolean("update_notify", true)) {
+            updateMessage(updateCheckerManager.check());
+        }
     }
 
     @Subscribe

@@ -65,7 +65,9 @@ public class CommandGuard extends JavaPlugin {
         Bukkit.getConsoleSender().sendMessage(MessagesUtils.getColoredMessage(prefix+" "+langManager.get("console.enabled", "version", version)));
 
         updateCheckerManager = new UpdateCheckerManager(version);
-        updateMessage(updateCheckerManager.check());
+        if (this.configManager.getConfig().getBoolean("update_notify", true)) {
+            updateMessage(updateCheckerManager.check());
+        }
     }
 
     public void onDisable(){
