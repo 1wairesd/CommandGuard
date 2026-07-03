@@ -1,0 +1,6 @@
+name: spigot
+version: '${version}'
+
+main: com.wairesdindustries.commandguard.spigot.Spigot
+api-version: '1.21'
+load: POSTWORLD

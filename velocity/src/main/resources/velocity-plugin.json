@@ -1,0 +1,6 @@
+{
+  "id": "velocity",
+  "name": "velocity",
+  "version": "${version}",
+  "main": "com.wairesdindustries.commandguard.velocity.Velocity"
+}
