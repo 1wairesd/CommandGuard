@@ -1,15 +1,18 @@
 plugins {
-    id("java-library")
-}
-
-repositories {
-    mavenCentral()
-    maven("https://repo.papermc.io/repository/maven-public/")
-}
-
-dependencies {
+    `java-library`
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(11))
+    }
+}
+
+dependencies {
+    api(project(":api"))
+
+    compileOnly("org.jetbrains:annotations:24.0.0")
+
+    api("me.carleslc.Simple-YAML:Simple-Yaml:1.8")
+    api("org.yaml:snakeyaml:2.0")
 }

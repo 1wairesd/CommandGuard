@@ -1,16 +1,25 @@
 plugins {
-    id("java-library")
-}
-
-repositories {
-    mavenCentral()
-    maven("https://repo.papermc.io/repository/maven-public/")
-}
-
-dependencies {
-
+    `java-library`
+    `maven-publish`
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(11))
+    }
+    withSourcesJar()
+}
+
+dependencies {
+    compileOnly("org.jetbrains:annotations:24.0.0")
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            groupId = "com.wairesdindustries.commandguard"
+            artifactId = "api"
+            from(components["java"])
+        }
+    }
 }
