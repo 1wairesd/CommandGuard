@@ -17,7 +17,7 @@ dependencies {
 publishing {
     publications {
         create<MavenPublication>("maven") {
-            groupId = "com.wairesdindustries.commandguard"
+            groupId = "com.wairovel.commandguard"
             artifactId = "api"
             from(components["java"])
         }

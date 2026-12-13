@@ -1,4 +1,4 @@
-main: com.wairesdindustries.commandguard.spigot.BukkitCommandGuard
+main: com.wairovel.commandguard.spigot.BukkitCommandGuard
 version: ${version}
 name: CommandGuard
 api-version: 1.16

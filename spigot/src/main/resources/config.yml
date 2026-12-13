@@ -54,7 +54,42 @@ commands:
 # Block any command that contains ":" (namespace bypass prevention).
 block_colon_commands: false
 
-# Per-command custom action overrides.
+# Per-world command overrides (Spigot only).
+# If a player is in one of the listed worlds, these rules replace the global "commands" list.
+# Each world can have its own commands list and whitelist/blacklist mode.
+# Worlds NOT listed here use the global rules above.
+#
+# Examples:
+#   Blacklist — block specific commands in a world:
+#     world_nether:
+#       use_commands_as_whitelist: false
+#       commands:
+#         - "/op"
+#         - "/deop"
+#
+#   Whitelist — allow ONLY specific commands in a world (block everything else):
+#     events:
+#       use_commands_as_whitelist: true
+#       commands:
+#         - "/spawn"
+#         - "/msg"
+#         - "/report"
+#       # Optional: custom actions when a command is blocked in this world.
+#       # If omitted, falls back to blocked_command_default_actions above.
+#       blocked_command_actions:
+#         - "message: &cOnly /spawn, /msg and /report are allowed in this world!"
+#
+#   World group — one rule set for several worlds (list them in "worlds"):
+#     classic:
+#       worlds: [classic, classic_nether, classic_the_end]
+#       use_commands_as_whitelist: true
+#       commands:
+#         - "/spawn"
+#         - "/msg"
+#   Without "worlds" the section name is the world name.
+#   If a world appears in several sections, the last one wins.
+world_commands:
+
 # Commands listed here must also be present in the "commands" list above.
 custom_commands_actions:
   example1:
