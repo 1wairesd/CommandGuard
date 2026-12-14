@@ -33,6 +33,14 @@ import java.util.logging.Logger;
  */
 public class CGCore implements CGAPI {
 
+    /**
+     * bStats service ids. Register the plugin separately per platform at
+     * https://bstats.org/add-plugin and put the numeric ids here; while an id
+     * stays 0 the metrics collection for that platform stays disabled.
+     */
+    public static final int BSTATS_BUKKIT_SERVICE_ID = 36058;
+    public static final int BSTATS_VELOCITY_SERVICE_ID = 36059;
+
     private final BackendPlatform platform;
 
     private final ConfigLoader configLoader;

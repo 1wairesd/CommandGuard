@@ -19,6 +19,8 @@ dependencies {
     compileOnly("com.viaversion:viaversion-api:4.3.1")
 
     compileOnly("org.jetbrains:annotations:24.0.0")
+
+    implementation("org.bstats:bstats-bukkit:3.2.1")
 }
 
 tasks {
@@ -34,6 +36,7 @@ tasks {
 
         relocate("org.simpleyaml", "com.wairovel.commandguard.libs.simpleyaml")
         relocate("org.yaml.snakeyaml", "com.wairovel.commandguard.libs.snakeyaml")
+        relocate("org.bstats", "com.wairovel.commandguard.libs.bstats")
 
         exclude("org/jetbrains/**")
         exclude("org/intellij/**")

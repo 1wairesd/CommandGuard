@@ -43,6 +43,13 @@ public class BukkitBackend extends BackendPlatform {
         registerListeners();
         registerCommands();
 
+        // Anonymous usage stats (server count, players, versions) via bStats
+        if (CGCore.BSTATS_BUKKIT_SERVICE_ID > 0) {
+            new org.bstats.bukkit.Metrics(plugin, CGCore.BSTATS_BUKKIT_SERVICE_ID);
+        } else {
+            plugin.getLogger().info("bStats disabled: register CommandGuard (Bukkit) at bstats.org and set CGCore.BSTATS_BUKKIT_SERVICE_ID");
+        }
+
         // Async update check
         Bukkit.getScheduler().runTaskAsynchronously(plugin,
                 () -> core.getUpdateCheckerManager().check());

@@ -7,6 +7,7 @@ import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
+import org.bstats.velocity.Metrics;
 
 import java.nio.file.Path;
 import java.util.logging.Logger;
@@ -27,8 +28,9 @@ public final class VelocityCommandGuard {
     private final VelocityBackend backend;
 
     @Inject
-    public VelocityCommandGuard(ProxyServer server, @DataDirectory Path dataDirectory) {
-        backend = new VelocityBackend(this, server, dataDirectory);
+    public VelocityCommandGuard(ProxyServer server, @DataDirectory Path dataDirectory,
+                                Metrics.Factory metricsFactory) {
+        backend = new VelocityBackend(this, server, dataDirectory, metricsFactory);
     }
 
     @Subscribe

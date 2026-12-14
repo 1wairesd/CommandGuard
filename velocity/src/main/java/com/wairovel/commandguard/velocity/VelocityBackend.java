@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.logging.Level;
 
 import com.velocitypowered.api.proxy.ProxyServer;
+import org.bstats.velocity.Metrics;
 
 /**
  * Velocity platform backend — wires up {@link CGCore}, registers listeners and commands.
@@ -26,12 +27,15 @@ public class VelocityBackend extends BackendPlatform {
     private final VelocityCommandGuard plugin;
     private final ProxyServer server;
     private final Path dataDirectory;
+    private final Metrics.Factory metricsFactory;
     private CGCore core;
 
-    public VelocityBackend(VelocityCommandGuard plugin, ProxyServer server, Path dataDirectory) {
+    public VelocityBackend(VelocityCommandGuard plugin, ProxyServer server, Path dataDirectory,
+                           Metrics.Factory metricsFactory) {
         this.plugin = plugin;
         this.server = server;
         this.dataDirectory = dataDirectory;
+        this.metricsFactory = metricsFactory;
     }
 
     @Override
@@ -57,6 +61,13 @@ public class VelocityBackend extends BackendPlatform {
                                 com.velocitypowered.api.event.connection.PluginMessageEvent.ForwardResult.handled());
                     }
                 });
+
+        // Anonymous usage stats (server count, players, versions) via bStats
+        if (CGCore.BSTATS_VELOCITY_SERVICE_ID > 0) {
+            metricsFactory.make(plugin, CGCore.BSTATS_VELOCITY_SERVICE_ID);
+        } else {
+            SLF4J.info("bStats disabled: register CommandGuard (Velocity) at bstats.org and set CGCore.BSTATS_VELOCITY_SERVICE_ID");
+        }
 
         // Async update check — notify console when a newer release exists
         server.getScheduler().buildTask(plugin, () -> {
