@@ -4,6 +4,10 @@
 
 [![Modrinth Version](https://img.shields.io/modrinth/v/commandguard?label=Modrinth&color=00AF5C&logo=modrinth)](https://modrinth.com/plugin/commandguard)
 [![Modrinth Downloads](https://img.shields.io/modrinth/dt/commandguard?label=Downloads&color=00AF5C&logo=modrinth)](https://modrinth.com/plugin/commandguard)
+[![Bukkit servers](https://img.shields.io/bstats/servers/36058?label=Bukkit%20servers&color=1ecb40)](https://bstats.org/plugin/bukkit/CommandGuard/36058)
+[![Bukkit players](https://img.shields.io/bstats/players/36058?label=Bukkit%20players&color=1ecb40)](https://bstats.org/plugin/bukkit/CommandGuard/36058)
+[![Velocity servers](https://img.shields.io/bstats/servers/36059?label=Velocity%20servers&color=1ecb40)](https://bstats.org/plugin/velocity/CommandGuard/36059)
+[![Velocity players](https://img.shields.io/bstats/players/36059?label=Velocity%20players&color=1ecb40)](https://bstats.org/plugin/velocity/CommandGuard/36059)
 [![JitPack](https://jitpack.io/v/1wairesd/CommandGuard.svg)](https://jitpack.io/#1wairesd/CommandGuard)
 [![License](https://img.shields.io/github/license/1wairesd/CommandGuard)](LICENSE)
 [![CodeFactor](https://www.codefactor.io/repository/github/1wairesd/commandguard/badge)](https://www.codefactor.io/repository/github/1wairesd/commandguard)
@@ -122,6 +126,14 @@ List<String> allowed = api.getTabGroupManager().getTabCommands(permissions);
 ## Documentation
 
 [1wairesd.github.io/1wairesdIndustriesWiki](https://1wairesd.github.io/1wairesdIndustriesWiki/docs/CommandGuard/commandguard-intro)
+
+---
+
+## Metrics
+
+CommandGuard includes anonymous [bStats](https://bstats.org) usage metrics (server and player counts, plugin and platform versions) to help prioritize development. No player data, IPs or world data are ever collected.
+
+Server owners can opt out by setting `enabled: false` in `plugins/bStats/config.yml` (Spigot/Paper) or `plugins/bStats/config.txt` (Velocity).
 
 ---
 
