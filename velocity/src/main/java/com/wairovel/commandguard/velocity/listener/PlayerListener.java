@@ -22,6 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -98,23 +99,29 @@ public class PlayerListener {
     @Subscribe(order = PostOrder.FIRST)
     public void onAvailableCommands(PlayerAvailableCommandsEvent event) {
         Player player = event.getPlayer();
-        if (player.hasPermission("commandguard.bypass.tab")) return;
-
+        boolean bypass = player.hasPermission("commandguard.bypass.tab");
         boolean isNetwork = core.isNetworkMode();
-        List<String> permissions = PermissionUtils.getPermissions(player, core);
         String serverName = player.getCurrentServer()
                 .map(s -> s.getServerInfo().getName()).orElse(null);
-        List<String> allowed = core.getTabGroupManager().getTabCommands(permissions, serverName);
 
-        // Remove disallowed proxy commands from the Brigadier tree
-        event.getRootNode().getChildren().removeIf(child -> {
-            String name = child.getName().toLowerCase();
-            boolean isProxy = server.getCommandManager().hasCommand(name);
-            if (isNetwork && !isProxy) return false; // backend handles its own commands
-            return !allowed.contains("/" + name);
-        });
+        List<String> allowed = bypass ? null
+                : core.getTabGroupManager().getTabCommands(
+                        PermissionUtils.getPermissions(player, core), serverName);
+        if (!bypass) {
+            // Remove disallowed proxy commands from the Brigadier tree
+            event.getRootNode().getChildren().removeIf(child -> {
+                String name = child.getName().toLowerCase();
+                boolean isProxy = server.getCommandManager().hasCommand(name);
+                if (isNetwork && !isProxy) return false; // backend handles its own commands
+                return !allowed.contains("/" + name);
+            });
+        }
 
-        // In network mode: inject missing allowed proxy commands into the tree
+        // In network mode: inject missing proxy commands into the tree.
+        // Bypass players have no allow-list, so every proxy command is injected —
+        // with announce-proxy-commands = false the proxy does not declare its commands
+        // to the client, and without them in the graph neither the proxy commands nor
+        // their arguments can be tab-completed by the client.
         if (isNetwork) {
             Set<String> existing = event.getRootNode().getChildren().stream()
                     .map(c -> c.getName().toLowerCase())
@@ -123,6 +130,30 @@ public class PlayerListener {
             @SuppressWarnings("unchecked")
             RootCommandNode<CommandSource> root =
                     (RootCommandNode<CommandSource>) (RootCommandNode<?>) event.getRootNode();
+
+            if (bypass) {
+                Collection<String> proxyCommands = internalDispatcherRoot != null
+                        ? internalDispatcherRoot.getChildren().stream()
+                                .map(CommandNode::getName)
+                                .collect(Collectors.toList())
+                        : server.getCommandManager().getAliases();
+                for (String cmd : proxyCommands) {
+                    String name = cmd.toLowerCase();
+                    // Skip internal namespaced commands such as velocity:callback
+                    if (name.indexOf(':') != -1) continue;
+                    if (existing.contains(name)) continue;
+
+                    CommandNode<CommandSource> original =
+                            internalDispatcherRoot != null ? internalDispatcherRoot.getChild(name) : null;
+                    if (original != null) {
+                        root.addChild(original);
+                    } else {
+                        root.addChild(BrigadierCommand.literalArgumentBuilder(name).executes(ctx -> 1).build());
+                    }
+                    existing.add(name);
+                }
+                return;
+            }
 
             for (String cmd : allowed) {
                 String name = cmd.replaceFirst("/", "").split(" ")[0].toLowerCase();
@@ -136,6 +167,7 @@ public class PlayerListener {
                 } else {
                     root.addChild(BrigadierCommand.literalArgumentBuilder(name).executes(ctx -> 1).build());
                 }
+                existing.add(name);
             }
         }
     }
