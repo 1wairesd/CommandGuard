@@ -25,6 +25,9 @@ dependencies {
 
 tasks {
     processResources {
+        // expand() inside filesMatching is not tracked as a task input, so declare it explicitly;
+        // otherwise plugin.yml keeps the previous version when only gradle.properties changes.
+        inputs.property("version", project.version)
         filesMatching("plugin.yml") {
             expand("version" to project.version)
         }
